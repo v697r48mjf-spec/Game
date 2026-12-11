@@ -1,0 +1,6 @@
+{
+  "name": "SKYBOUND",
+  "description": "Serverless 3D multiplayer floating-island exploration and creative building game built with Three.js, WebRTC peer-to-peer via Trystero, and an Arabic RTL / English interface.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

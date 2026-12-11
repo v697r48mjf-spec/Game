@@ -1,0 +1,1072 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <title>SKYBOUND — مدينة السماء: محاكاة الحياة</title>
+    <meta
+      name="description"
+      content="Serverless 3D multiplayer Sky City life-simulation game for 100+ players with 120 walkable residences, Sky Funland rides & arcade games, Al-Noor Sky Mosque with Quran recitation & Dhikr gatherings, projects, transfers, and WebRTC P2P via Trystero."
+    />
+    <meta property="og:title" content="SKYBOUND — Sky City Life Sim" />
+    <meta
+      property="og:description"
+      content="Live in a floating 3D city above the clouds: own a walkable villa or sky apartment, launch projects, ride Sky Funland attractions, visit Al-Noor Sky Mosque, and play together over WebRTC P2P."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%233d96e3'/%3E%3Cstop offset='1' stop-color='%232ec4b6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M12 34c4-6 12-9 20-9s16 3 20 9l-20 19z' fill='%23728294'/%3E%3Cpath d='M11 34c5-6 13-10 21-10s16 4 21 10c-6 3-14 4-21 4s-15-1-21-4z' fill='%2359bd60'/%3E%3Ccircle cx='44' cy='18' r='5' fill='%23ffe394'/%3E%3C/svg%3E"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Alexandria:wght@600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.module.min.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.172.0/examples/jsm/",
+          "trystero/torrent": "https://esm.run/trystero@0.22.0/torrent"
+        }
+      }
+    </script>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div id="viewport" class="viewport" aria-label="SKYBOUND 3D Sky City"></div>
+
+    <!-- WebGL Fallback -->
+    <div id="webgl-fallback" class="fallback-screen hidden" role="alert">
+      <div class="fallback-card surface-panel">
+        <h1 class="brand-wordmark">SKYBOUND</h1>
+        <h2 id="fallback-title" data-i18n="webglTitle">تعذّر تشغيل العرض ثلاثي الأبعاد</h2>
+        <p id="fallback-desc" data-i18n="webglDesc">
+          يحتاج المتصفح إلى دعم WebGL لعرض مدينة السماء. يرجى تفعيل تسريع الرسوميات أو تجربة متصفح حديث.
+        </p>
+        <button type="button" id="fallback-reload" class="btn btn-primary" data-i18n="reloadPage">
+          إعادة التحميل
+        </button>
+      </div>
+    </div>
+
+    <!-- Loading Veil -->
+    <div id="loading-veil" class="loading-veil" aria-live="polite">
+      <div class="loading-inner">
+        <div class="brand-wordmark loading-logo">SKYBOUND</div>
+        <p class="loading-text" data-i18n="loadingWorld">جارٍ بناء مدينة السماء فوق الغيوم...</p>
+      </div>
+    </div>
+
+    <!-- Sleep / Rest Overlay -->
+    <div id="sleep-veil" class="sleep-veil hidden" aria-live="polite">
+      <div class="sleep-card surface-panel">
+        <span class="sleep-icon" aria-hidden="true">🌙</span>
+        <strong data-i18n="sleepingTitle">نوم مريح...</strong>
+        <span class="sleep-sub" data-i18n="sleepingSub">تُستعاد طاقتك الآن داخل منزلك</span>
+      </div>
+    </div>
+
+    <!-- Welcome Overlay -->
+    <section id="welcome-screen" class="welcome-overlay hidden" aria-labelledby="welcome-heading">
+      <div class="welcome-card surface-panel">
+        <div class="welcome-header">
+          <span class="welcome-brand-tag" data-i18n="welcomeKicker">النسخة النهائية · مدينة السماء</span>
+          <button type="button" id="welcome-lang-btn" class="icon-text-btn" aria-label="Switch language">
+            English
+          </button>
+        </div>
+
+        <h1 id="welcome-heading" class="brand-wordmark welcome-title">SKYBOUND</h1>
+        <p class="welcome-subtitle" data-i18n="welcomeSubtitle">
+          اختر اسمك وابدأ حياتك في مدينة السماء: امتلك بيتاً تدخله وتتحكم بزواره، اعمل في وظائف تفاعلية، وتناول الطعام في المطاعم.
+        </p>
+
+        <div class="welcome-highlights" aria-hidden="true">
+          <span class="welcome-hl-item" data-i18n="hlMosque">🕌 المسجد الكبير و٨ قراء</span>
+          <span class="welcome-hl-item" data-i18n="hlHomes">🏡 ١٢٠ مسكن و٣ أبراج</span>
+          <span class="welcome-hl-item" data-i18n="hlFunland">🎡 ملاهي و٤ ألعاب أركيد</span>
+          <span class="welcome-hl-item" data-i18n="hlProjects">💼 مشاريع و١٠٠+ لاعب</span>
+        </div>
+
+        <p id="welcome-room-note" class="welcome-room-note hidden"></p>
+
+        <form id="welcome-form" class="welcome-form" novalidate>
+          <div class="field-group">
+            <label for="welcome-name-input" class="field-label" data-i18n="chooseYourName">اختر اسمك الظاهر</label>
+            <input
+              id="welcome-name-input"
+              type="text"
+              class="text-input"
+              maxlength="20"
+              required
+              autocomplete="nickname"
+              spellcheck="false"
+              data-i18n-placeholder="namePlaceholder"
+              placeholder="اكتب اسمك هنا..."
+            />
+            <span id="welcome-name-error" class="field-error hidden" data-i18n="nameRequired">
+              يرجى كتابة اسمك للدخول إلى المدينة.
+            </span>
+          </div>
+
+          <div class="field-group">
+            <span class="field-label" data-i18n="characterColor">لون الشخصية</span>
+            <div id="welcome-skin-swatches" class="swatch-row" role="radiogroup"></div>
+          </div>
+
+          <div class="field-group">
+            <span class="field-label" data-i18n="clothingColor">لون الملابس</span>
+            <div id="welcome-cloth-swatches" class="swatch-row" role="radiogroup"></div>
+          </div>
+
+          <button type="submit" id="enter-world-btn" class="btn btn-primary btn-block" data-i18n="enterWorld">
+            دخول مدينة السماء
+          </button>
+        </form>
+
+        <p class="welcome-footnote" data-i18n="welcomeFootnote">
+          تُحفظ أموالك ومظهرك وإعدادات بيتك محلياً في المتصفح، مع لعب جماعي مباشر P2P عبر Trystero.
+        </p>
+      </div>
+    </section>
+
+    <!-- In-Game HUD -->
+    <div id="hud" class="hud hidden">
+      <!-- Top Left: Connection + Room + Life Stats (Coins, Energy, Hunger) -->
+      <div class="hud-top-left">
+        <div class="status-bar surface-panel">
+          <div class="status-item" id="connection-status-wrap" aria-live="polite">
+            <span id="connection-dot" class="status-dot is-connecting" aria-hidden="true"></span>
+            <span id="connection-label" class="status-label" data-i18n="statusConnecting">جاري الاتصال</span>
+          </div>
+          <span class="meta-sep" aria-hidden="true">·</span>
+          <div class="status-item tabular-nums">
+            <span id="online-count">1</span>
+            <span id="online-label" data-i18n="onlineSingular">لاعب</span>
+          </div>
+          <span class="meta-sep" aria-hidden="true">·</span>
+          <button
+            type="button"
+            id="room-menu-btn"
+            class="room-trigger"
+            aria-expanded="false"
+            aria-controls="room-popover"
+          >
+            <span id="room-display-name" class="room-name-text">العالم العام</span>
+            <svg class="icon-sm" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M5 7.5L10 12.5L15 7.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Life Simulation Status Strip -->
+        <div class="life-bar surface-panel" aria-label="Player stats">
+          <div class="life-stat life-coins tabular-nums" data-i18n-title="coinsLabel" title="رصيد العملات">
+            <span class="coin-glyph" aria-hidden="true">◉</span>
+            <strong id="hud-coins">120</strong>
+            <span class="life-unit" data-i18n="currencyUnit">عملة</span>
+          </div>
+          <span class="meta-sep" aria-hidden="true">·</span>
+          <div class="life-meter" data-i18n-title="energyLabel" title="الطاقة">
+            <span class="meter-label" data-i18n="energyShort">طاقة</span>
+            <div class="meter-track"><div id="hud-energy-fill" class="meter-fill is-energy" style="width: 100%"></div></div>
+            <span id="hud-energy-val" class="meter-num tabular-nums">100%</span>
+          </div>
+          <span class="meta-sep" aria-hidden="true">·</span>
+          <div class="life-meter" data-i18n-title="hungerLabel" title="الشبع">
+            <span class="meter-label" data-i18n="hungerShort">شبع</span>
+            <div class="meter-track"><div id="hud-hunger-fill" class="meter-fill is-hunger" style="width: 100%"></div></div>
+            <span id="hud-hunger-val" class="meter-num tabular-nums">100%</span>
+          </div>
+          <button
+            type="button"
+            id="hud-royal-badge"
+            class="royal-badge hidden"
+            data-i18n-title="royalPanelTitle"
+            title="القصر الملكي"
+          >
+            <span aria-hidden="true">👑</span>
+            <span data-i18n="royalCrownBadge">ملكي</span>
+          </button>
+        </div>
+
+        <!-- Active Job Banner (Courier / Crystal Gatherer) -->
+        <div id="active-job-banner" class="job-banner surface-panel hidden">
+          <div class="job-banner-info">
+            <strong id="active-job-title"></strong>
+            <span id="active-job-detail" class="tabular-nums"></span>
+          </div>
+          <div class="job-banner-right">
+            <span id="active-job-timer" class="job-timer tabular-nums"></span>
+            <button type="button" id="cancel-job-btn" class="btn btn-ghost btn-sm is-danger-text" data-i18n="cancelJob">إلغاء</button>
+          </div>
+        </div>
+
+        <!-- Floating Quran Mini-Player Bar -->
+        <div id="quran-mini-bar" class="quran-mini-bar surface-panel hidden" role="region" aria-label="Quran player">
+          <button type="button" id="quran-mini-open" class="quran-mini-info">
+            <span class="quran-mini-dot" aria-hidden="true">🕌</span>
+            <span id="quran-mini-title" class="quran-mini-title"></span>
+          </button>
+          <button type="button" id="quran-mini-toggle" class="btn btn-primary btn-sm" data-i18n="pauseQuran">إيقاف مؤقت</button>
+        </div>
+
+        <!-- Room Operations Popover -->
+        <div id="room-popover" class="popover-panel surface-panel hidden" role="dialog" aria-labelledby="room-popover-title">
+          <div class="panel-head">
+            <h2 id="room-popover-title" class="panel-title" data-i18n="roomsTitle">الغرف والجزر</h2>
+            <button type="button" class="icon-btn-sm" data-close-panel="room-popover" aria-label="Close">
+              <svg class="icon-sm" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+              </svg>
+            </button>
+          </div>
+          <div class="room-current-meta">
+            <span class="muted-label" data-i18n="currentRoomLabel">المعرّف الحالي</span>
+            <code id="room-id-code" class="room-code tabular-nums">global-3d-island-v1</code>
+          </div>
+          <div class="room-actions">
+            <button type="button" id="copy-room-url-btn" class="btn btn-secondary btn-block" data-i18n="copyRoomLink">
+              نسخ رابط الجزيرة
+            </button>
+            <button type="button" id="create-private-btn" class="btn btn-primary btn-block" data-i18n="createPrivateRoom">
+              إنشاء جزيرة خاصة
+            </button>
+            <button type="button" id="join-public-btn" class="btn btn-ghost btn-block hidden" data-i18n="returnPublicWorld">
+              العودة إلى العالم العام
+            </button>
+            <button type="button" id="reconnect-btn" class="btn btn-ghost btn-block hidden" data-i18n="reconnectAction">
+              إعادة محاولة الاتصال
+            </button>
+          </div>
+          <div id="room-error-detail" class="notice-text is-warning hidden"></div>
+          <p class="panel-note" data-i18n="privateRoomDisclaimer">
+            الغرف الخاصة غير مُدرجة فقط وتعتمد على الرابط، وليست محمية بكلمة مرور.
+          </p>
+        </div>
+      </div>
+
+      <!-- Top Right: Logo, Audio, Lang, Customize, Settings + Compact Radar Minimap -->
+      <div class="hud-top-right">
+        <div class="brand-bar surface-panel">
+          <span class="brand-wordmark hud-logo">SKYBOUND</span>
+          <span class="meta-sep" aria-hidden="true">·</span>
+          <button type="button" id="audio-toggle-btn" class="icon-btn" aria-pressed="false" data-i18n-title="toggleSound" title="الصوت">
+            <svg id="audio-icon-on" class="icon-md" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M11 5L6 9H3v6h3l5 4V5z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+              <path d="M15.5 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+            </svg>
+            <svg id="audio-icon-off" class="icon-md hidden" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M11 5L6 9H3v6h3l5 4V5z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+              <path d="M21 9l-6 6M15 9l6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+            </svg>
+          </button>
+          <button type="button" id="hud-lang-btn" class="icon-btn lang-btn" data-i18n-title="switchLang" title="تبديل اللغة">
+            EN
+          </button>
+          <button type="button" id="open-customize-btn" class="icon-btn" data-i18n-title="customizeTitle" title="تخصيص الشخصية">
+            <svg class="icon-md" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="8" r="3.6" stroke="currentColor" stroke-width="1.8" />
+              <path d="M5 19.5c1.2-3.4 3.8-5 7-5s5.8 1.6 7 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+            </svg>
+          </button>
+          <button type="button" id="open-settings-btn" class="icon-btn" data-i18n-title="settingsTitle" title="الإعدادات">
+            <svg class="icon-md" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.8" />
+              <path
+                d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09a1.65 1.65 0 001.51-1 1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 010 4h-.09c-.66 0-1.25.4-1.51 1z"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </button>
+        </div>
+
+        <button type="button" id="minimap-btn" class="minimap-card surface-panel" data-i18n-title="openCityMap" title="خريطة المدينة (M)">
+          <canvas id="minimap-canvas" width="124" height="124"></canvas>
+          <span id="district-label" class="district-tag" data-i18n="districtPlaza">الساحة التجارية</span>
+        </button>
+      </div>
+
+      <!-- Toast & Knock Notifications -->
+      <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+      <div id="knock-banner" class="knock-banner surface-panel hidden" role="alert">
+        <span id="knock-text"></span>
+        <div class="knock-actions">
+          <button type="button" id="knock-allow-btn" class="btn btn-primary btn-sm" data-i18n="allowVisitor">السماح بالدخول</button>
+          <button type="button" id="knock-dismiss-btn" class="btn btn-ghost btn-sm" data-i18n="dismissAction">تجاهل</button>
+        </div>
+      </div>
+
+      <!-- Bottom Left: Real-Time Room Chat -->
+      <aside id="chat-wrapper" class="hud-bottom-left" aria-label="Room Chat">
+        <button type="button" id="chat-mobile-toggle" class="surface-panel chat-toggle-btn hidden" aria-expanded="false">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M21 12c0 4.4-4 8-9 8a9.8 9.8 0 01-4-.8L3 20l1.2-3.6A7.6 7.6 0 013 12c0-4.4 4-8 9-8s9 3.6 9 8z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+          </svg>
+          <span data-i18n="chatLabel">الدردشة</span>
+          <span id="chat-unread-count" class="unread-text hidden tabular-nums">0</span>
+        </button>
+
+        <div id="chat-panel" class="chat-panel surface-panel">
+          <div class="chat-header">
+            <span class="chat-title" data-i18n="chatLabel">الدردشة</span>
+            <button type="button" id="chat-collapse-btn" class="icon-btn-sm" data-i18n-title="hideChat" title="إخفاء الدردشة">
+              <svg class="icon-sm" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M5 10h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+              </svg>
+            </button>
+          </div>
+          <div id="chat-messages" class="chat-messages" role="log" aria-live="polite"></div>
+          <form id="chat-form" class="chat-form" novalidate>
+            <input
+              id="chat-input"
+              type="text"
+              class="chat-input"
+              maxlength="160"
+              autocomplete="off"
+              data-i18n-placeholder="chatPlaceholder"
+              placeholder="اكتب رسالة واضغط Enter..."
+            />
+            <button type="submit" class="chat-send-btn" data-i18n-title="sendMessage" title="إرسال">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+          </form>
+        </div>
+      </aside>
+
+      <!-- Bottom Center: Contextual Prompt + Collapsible Dock -->
+      <div id="dock-wrapper" class="hud-bottom-center">
+        <button type="button" id="interact-prompt-btn" class="interact-prompt surface-panel hidden">
+          <span class="key-hint">E</span>
+          <span id="interact-prompt-label"></span>
+        </button>
+
+        <!-- Emotes Tray -->
+        <div id="emotes-tray" class="dock-tray surface-panel hidden" role="group" aria-label="Emotes">
+          <button type="button" class="tray-btn" data-emote="wave" data-i18n="emoteWave">تلويح</button>
+          <button type="button" class="tray-btn" data-emote="dance" data-i18n="emoteDance">رقص</button>
+          <button type="button" class="tray-btn" data-emote="sit" data-i18n="emoteSit">جلوس</button>
+          <button type="button" class="tray-btn" data-emote="cheer" data-i18n="emoteCheer">تشجيع</button>
+          <button type="button" class="tray-btn" data-emote="laugh" data-i18n="emoteLaugh">ضحك</button>
+          <button type="button" class="tray-btn" data-emote="greet" data-i18n="emoteGreet">تحية</button>
+        </div>
+
+        <!-- Building Tray -->
+        <div id="build-tray" class="dock-tray build-tray surface-panel hidden" role="group" aria-label="Building tools">
+          <div class="build-row">
+            <div class="segmented-group">
+              <button type="button" class="seg-btn is-active" data-build-tool="cube" data-i18n="toolCube">مكعب</button>
+              <button type="button" class="seg-btn" data-build-tool="torch" data-i18n="toolTorch">شعلة</button>
+              <button type="button" class="seg-btn" data-build-tool="beacon" data-i18n="toolBeacon">منارة</button>
+              <button type="button" class="seg-btn is-danger" data-build-tool="delete" data-i18n="toolDelete">حذف</button>
+            </div>
+            <button type="button" id="build-rotate-btn" class="tray-btn" data-i18n-title="rotateHint" title="تدوير (R)">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M21 12a9 9 0 11-2.64-6.36L21 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M21 3v5h-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span data-i18n="rotateObj">تدوير</span>
+            </button>
+            <span id="build-counter" class="build-counter tabular-nums">0/40</span>
+          </div>
+          <div class="build-row build-color-row" id="build-color-row">
+            <div id="build-swatches" class="swatch-row compact" role="radiogroup"></div>
+          </div>
+          <div class="build-footnote" data-i18n="buildTempNote">
+            العناصر المبنية مؤقتة ضمن جلسة الشبكة الحالية. انقر على الأرض لوضعها.
+          </div>
+        </div>
+
+        <!-- Collapse / Expand Dock Handle -->
+        <button
+          type="button"
+          id="dock-collapse-btn"
+          class="dock-handle surface-panel"
+          aria-expanded="true"
+          data-i18n-title="toggleDock"
+          title="إخفاء أو إظهار الشريط (H)"
+        >
+          <svg id="dock-chevron" class="icon-xs" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M5 7.5L10 12.5L15 7.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+
+        <!-- Primary Action Dock -->
+        <nav id="main-dock" class="main-dock surface-panel" aria-label="Game controls">
+          <button type="button" id="dock-house-btn" class="dock-btn">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1v-9.5z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+            </svg>
+            <span data-i18n="dockHouse">بيتي</span>
+          </button>
+          <button type="button" id="dock-jobs-btn" class="dock-btn">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect x="3" y="7" width="18" height="13" rx="2" stroke="currentColor" stroke-width="1.8" />
+              <path d="M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2" stroke="currentColor" stroke-width="1.8" />
+            </svg>
+            <span data-i18n="dockJobs">الوظائف</span>
+          </button>
+          <button type="button" id="dock-projects-btn" class="dock-btn">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M4 20V10l8-6 8 6v10H4z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+              <path d="M9 20v-5h6v5" stroke="currentColor" stroke-width="1.8" />
+            </svg>
+            <span data-i18n="dockProjects">مشاريعي</span>
+          </button>
+          <button type="button" id="dock-transfer-btn" class="dock-btn">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="9" cy="8" r="3.5" stroke="currentColor" stroke-width="1.8" />
+              <path d="M3 19c.8-2.8 3-4.2 6-4.2s5.2 1.4 6 4.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+              <path d="M17 11h5M19.5 8.5L22 11l-2.5 2.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span data-i18n="dockTransfer">الأصدقاء والتحويل</span>
+          </button>
+          <button type="button" id="dock-mosque-btn" class="dock-btn">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M5 20V11c0-3.5 3.2-6 7-8 3.8 2 7 4.5 7 8v9H5z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+              <path d="M12 2v1M9.5 20v-4a2.5 2.5 0 015 0v4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+            </svg>
+            <span data-i18n="dockMosque">المسجد</span>
+          </button>
+          <button type="button" id="dock-map-btn" class="dock-btn">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M9 18l-6 3V6l6-3 6 3 6-3v15l-6 3-6-3z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+              <path d="M9 3v15M15 6v15" stroke="currentColor" stroke-width="1.6" />
+            </svg>
+            <span data-i18n="dockMap">المدينة</span>
+          </button>
+          <button type="button" id="dock-emotes-btn" class="dock-btn" aria-pressed="false">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8" />
+              <path d="M8.5 14.5c.9 1.3 2.1 2 3.5 2s2.6-.7 3.5-2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+              <circle cx="9" cy="10" r="1" fill="currentColor" />
+              <circle cx="15" cy="10" r="1" fill="currentColor" />
+            </svg>
+            <span data-i18n="dockEmotes">تعبير</span>
+          </button>
+          <button type="button" id="dock-build-btn" class="dock-btn" aria-pressed="false">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+              <path d="M12 12l8-4.5M12 12v9M12 12L4 7.5" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+            </svg>
+            <span data-i18n="dockBuild">بناء</span>
+          </button>
+          <button type="button" id="dock-respawn-btn" class="dock-btn dock-btn-icon" data-i18n-title="respawnPlaza" title="العودة للساحة">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.8" />
+              <path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+              <circle cx="12" cy="12" r="2" fill="currentColor" />
+            </svg>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Bottom Right: Mobile Touch Controls -->
+      <div id="mobile-controls" class="hud-bottom-right mobile-only" aria-label="Touch controls">
+        <div class="touch-actions">
+          <button type="button" id="touch-sprint-btn" class="touch-btn touch-btn-secondary" aria-pressed="false" data-i18n="sprintBtn">
+            ركض
+          </button>
+          <button type="button" id="touch-jump-btn" class="touch-btn touch-btn-primary" data-i18n="jumpBtn">
+            قفز
+          </button>
+        </div>
+        <div id="joystick-base" class="joystick-base" aria-label="Movement joystick">
+          <div id="joystick-knob" class="joystick-knob"></div>
+        </div>
+      </div>
+
+      <!-- Remote Player Interaction Popover -->
+      <div id="peer-menu" class="peer-menu surface-panel hidden" role="dialog" aria-labelledby="peer-menu-name">
+        <div class="peer-menu-head">
+          <span id="peer-menu-swatch" class="inline-swatch" aria-hidden="true"></span>
+          <strong id="peer-menu-name" class="peer-menu-name"></strong>
+          <button type="button" class="icon-btn-sm" data-close-panel="peer-menu" aria-label="Close">
+            <svg class="icon-xs" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+            </svg>
+          </button>
+        </div>
+        <div class="peer-menu-actions">
+          <button type="button" id="peer-wave-btn" class="btn btn-secondary btn-sm" data-i18n="emoteWave">تلويح</button>
+          <button type="button" id="peer-greet-btn" class="btn btn-primary btn-sm" data-i18n="sendGreeting">إرسال تحية</button>
+        </div>
+        <button type="button" id="peer-pay-btn" class="btn btn-primary btn-sm btn-block" data-i18n="sendMoneyBtn">
+          إعطاء أموال لصديقك
+        </button>
+        <button type="button" id="peer-invite-house-btn" class="btn btn-secondary btn-sm btn-block" data-i18n="inviteToHouse">
+          السماح بدخول بيتي
+        </button>
+        <button type="button" id="peer-invite-palace-btn" class="btn btn-secondary btn-sm btn-block hidden" data-i18n="inviteToPalace">
+          السماح بدخول القصر
+        </button>
+      </div>
+    </div>
+
+    <!-- Modal Backdrop -->
+    <div id="modal-backdrop" class="modal-backdrop hidden"></div>
+
+    <!-- House Management Modal -->
+    <section id="house-modal" class="modal-panel surface-panel hidden" role="dialog" aria-modal="true" aria-labelledby="house-heading">
+      <div class="panel-head">
+        <h2 id="house-heading" class="panel-title-lg" data-i18n="myHouseTitle">إدارة منزلي</h2>
+        <button type="button" class="icon-btn-sm" data-close-modal="house-modal" aria-label="Close">
+          <svg class="icon-md" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-scroll-body">
+        <div class="house-summary-row">
+          <div>
+            <span class="muted-label" data-i18n="housePlotLabel">رقم المنزل في الحي</span>
+            <strong id="house-plot-num" class="house-plot-val tabular-nums">#1</strong>
+          </div>
+          <button type="button" id="house-go-btn" class="btn btn-primary btn-sm" data-i18n="goToMyHouse">
+            الذهاب إلى بيتي
+          </button>
+        </div>
+
+        <div class="field-group">
+          <span class="field-label" data-i18n="houseAccessTitle">صلاحية دخول الزوار</span>
+          <div class="segmented-group full-seg">
+            <button type="button" class="seg-btn" data-house-mode="open" data-i18n="accessOpen">مفتوح للجميع</button>
+            <button type="button" class="seg-btn" data-house-mode="whitelist" data-i18n="accessWhitelist">أشخاص محددون</button>
+            <button type="button" class="seg-btn" data-house-mode="locked" data-i18n="accessLocked">مغلق</button>
+          </div>
+        </div>
+
+        <div id="house-whitelist-box" class="whitelist-box hidden">
+          <span class="field-label" data-i18n="allowedVisitorsLabel">الأشخاص المسموح لهم بالدخول</span>
+          <form id="house-allow-form" class="inline-form" novalidate>
+            <input
+              id="house-allow-input"
+              type="text"
+              class="text-input"
+              maxlength="20"
+              data-i18n-placeholder="allowNamePlaceholder"
+              placeholder="اكتب اسم اللاعب..."
+            />
+            <button type="submit" class="btn btn-primary btn-sm" data-i18n="addAction">إضافة</button>
+          </form>
+          <div id="house-online-peers" class="peer-pick-row"></div>
+          <div id="house-allowed-list" class="allowed-list"></div>
+        </div>
+
+        <div class="field-group">
+          <span class="field-label" data-i18n="houseFurnitureLabel">الأثاث داخل منزلك</span>
+          <div id="house-furniture-list" class="furniture-toggle-grid"></div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" data-close-modal="house-modal" data-i18n="doneAction">تم</button>
+      </div>
+    </section>
+
+    <!-- Restaurant / Café / Furniture Store Modal -->
+    <section id="shop-modal" class="modal-panel surface-panel hidden" role="dialog" aria-modal="true" aria-labelledby="shop-heading">
+      <div class="panel-head">
+        <h2 id="shop-heading" class="panel-title-lg"></h2>
+        <button type="button" class="icon-btn-sm" data-close-modal="shop-modal" aria-label="Close">
+          <svg class="icon-md" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+      <div id="shop-subtitle" class="modal-subtitle"></div>
+      <div id="shop-items-grid" class="shop-grid modal-scroll-body"></div>
+      <div class="modal-footer modal-footer-split">
+        <span class="shop-balance tabular-nums"><span data-i18n="yourBalance">رصيدك:</span> <strong id="shop-balance-val">0</strong></span>
+        <button type="button" class="btn btn-secondary" data-close-modal="shop-modal" data-i18n="doneAction">تم</button>
+      </div>
+    </section>
+
+    <!-- Jobs Directory & Interactive Mini-Games Modal -->
+    <section id="jobs-modal" class="modal-panel surface-panel hidden" role="dialog" aria-modal="true" aria-labelledby="jobs-heading">
+      <div class="panel-head">
+        <h2 id="jobs-heading" class="panel-title-lg" data-i18n="jobsTitle">الوظائف وكسب المال</h2>
+        <button type="button" class="icon-btn-sm" data-close-modal="jobs-modal" aria-label="Close">
+          <svg class="icon-md" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+      <div id="jobs-content" class="modal-scroll-body"></div>
+    </section>
+
+    <!-- Business & Projects Modal -->
+    <section id="projects-modal" class="modal-panel surface-panel hidden" role="dialog" aria-modal="true" aria-labelledby="projects-heading">
+      <div class="panel-head">
+        <h2 id="projects-heading" class="panel-title-lg" data-i18n="projectsTitle">مشاريعي وتجارتي</h2>
+        <button type="button" class="icon-btn-sm" data-close-modal="projects-modal" aria-label="Close">
+          <svg class="icon-md" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+      <div id="projects-content" class="modal-scroll-body"></div>
+    </section>
+
+    <!-- Amusement Arcade Mini-Games Modal -->
+    <section id="arcade-modal" class="modal-panel surface-panel hidden" role="dialog" aria-modal="true" aria-labelledby="arcade-heading">
+      <div class="panel-head">
+        <h2 id="arcade-heading" class="panel-title-lg" data-i18n="arcadeTitle">صالة ألعاب الملاهي</h2>
+        <button type="button" class="icon-btn-sm" data-close-modal="arcade-modal" aria-label="Close">
+          <svg class="icon-md" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+      <div id="arcade-content" class="modal-scroll-body"></div>
+    </section>
+
+    <!-- Sky Tower Apartments Directory Modal -->
+    <section id="tower-modal" class="modal-panel surface-panel hidden" role="dialog" aria-modal="true" aria-labelledby="tower-heading">
+      <div class="panel-head">
+        <h2 id="tower-heading" class="panel-title-lg" data-i18n="towerTitle">برج الشقق السماوية</h2>
+        <button type="button" class="icon-btn-sm" data-close-modal="tower-modal" aria-label="Close">
+          <svg class="icon-md" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+      <div id="tower-subtitle" class="modal-subtitle"></div>
+      <div id="tower-apartments-list" class="transfer-list modal-scroll-body"></div>
+      <div class="modal-footer modal-footer-split">
+        <button type="button" id="tower-my-unit-btn" class="btn btn-primary btn-sm hidden" data-i18n="enterMyApartment">دخول شقتي</button>
+        <button type="button" class="btn btn-secondary" data-close-modal="tower-modal" data-i18n="doneAction">تم</button>
+      </div>
+    </section>
+
+    <!-- Friends & Money Transfer Modal -->
+    <section id="transfer-modal" class="modal-panel surface-panel hidden" role="dialog" aria-modal="true" aria-labelledby="transfer-heading">
+      <div class="panel-head">
+        <h2 id="transfer-heading" class="panel-title-lg" data-i18n="transferTitle">تحويل الأموال والأصدقاء</h2>
+        <button type="button" class="icon-btn-sm" data-close-modal="transfer-modal" aria-label="Close">
+          <svg class="icon-md" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body-stack modal-scroll-body">
+        <div class="field-group">
+          <label for="transfer-search" class="field-label" data-i18n="selectFriendLabel">اختر صديقاً لإرسال الأموال</label>
+          <input
+            id="transfer-search"
+            type="text"
+            class="text-input"
+            maxlength="24"
+            data-i18n-placeholder="searchPlayersPlaceholder"
+            placeholder="ابحث عن اسم لاعب..."
+          />
+          <div id="transfer-peers-list" class="transfer-list"></div>
+        </div>
+        <div class="field-group">
+          <label for="transfer-amount-input" class="field-label" data-i18n="transferAmountLabel">المبلغ المراد إرساله</label>
+          <div class="quick-amount-row">
+            <button type="button" class="btn btn-secondary btn-sm" data-quick-pay="10">+10</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-quick-pay="25">+25</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-quick-pay="50">+50</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-quick-pay="100">+100</button>
+          </div>
+          <div class="inline-form">
+            <input id="transfer-amount-input" type="number" min="1" max="10000" value="25" class="text-input" />
+            <button type="button" id="transfer-send-btn" class="btn btn-primary btn-sm" data-i18n="sendMoneyNow">إرسال</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer modal-footer-split">
+        <span class="shop-balance tabular-nums"><span data-i18n="yourBalance">رصيدك:</span> <strong id="transfer-balance-val">0</strong></span>
+        <button type="button" class="btn btn-secondary" data-close-modal="transfer-modal" data-i18n="doneAction">تم</button>
+      </div>
+    </section>
+
+    <!-- Al-Noor Sky Mosque: Real Quran Player & Dhikr Gatherings Modal -->
+    <section id="mosque-modal" class="modal-panel surface-panel hidden" role="dialog" aria-modal="true" aria-labelledby="mosque-heading">
+      <div class="panel-head">
+        <h2 id="mosque-heading" class="panel-title-lg" data-i18n="mosqueTitle">مسجد النور — القرآن ومجالس الذكر</h2>
+        <button type="button" class="icon-btn-sm" data-close-modal="mosque-modal" aria-label="Close">
+          <svg class="icon-md" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body-stack modal-scroll-body">
+        <div class="mosque-quran-card">
+          <div class="mosque-card-head">
+            <strong data-i18n="quranPlayerHeading">تلاوة القرآن الكريم (صوت حقيقي)</strong>
+            <div class="mosque-status-wrap">
+              <div id="mosque-eq" class="mosque-eq" aria-hidden="true">
+                <span></span><span></span><span></span>
+              </div>
+              <span id="mosque-audio-status" class="mosque-status-text" data-i18n="quranStopped">متوقف</span>
+            </div>
+          </div>
+
+          <div class="mosque-selectors-grid">
+            <div class="field-group">
+              <label for="mosque-reciter-select" class="field-label" data-i18n="selectReciterLabel">اختر الشيخ القارئ</label>
+              <select id="mosque-reciter-select" class="text-input"></select>
+            </div>
+            <div class="field-group">
+              <label for="mosque-surah-select" class="field-label" data-i18n="selectSurahLabel">اختر السورة (١١٤ سورة)</label>
+              <select id="mosque-surah-select" class="text-input"></select>
+            </div>
+          </div>
+
+          <div id="mosque-surah-chips" class="quick-amount-row"></div>
+
+          <div class="mosque-player-controls">
+            <button type="button" id="mosque-prev-btn" class="btn btn-secondary btn-sm" data-i18n="prevSurah">السابقة</button>
+            <button type="button" id="mosque-play-btn" class="btn btn-primary btn-sm" data-i18n="playQuran">تشغيل التلاوة</button>
+            <button type="button" id="mosque-next-btn" class="btn btn-secondary btn-sm" data-i18n="nextSurah">التالية</button>
+          </div>
+
+          <div class="setting-row setting-row-range">
+            <div class="range-head">
+              <span id="mosque-time-cur" class="range-val tabular-nums">00:00</span>
+              <span id="mosque-time-dur" class="range-val tabular-nums">00:00</span>
+            </div>
+            <input id="mosque-seek-input" type="range" min="0" max="1000" step="1" value="0" class="range-input" />
+          </div>
+
+          <div class="setting-row setting-row-range">
+            <div class="range-head">
+              <label for="mosque-vol-input" class="setting-label" data-i18n="quranVolumeLabel">مستوى صوت التلاوة</label>
+              <span id="mosque-vol-val" class="range-val tabular-nums">75%</span>
+            </div>
+            <input id="mosque-vol-input" type="range" min="0" max="100" step="5" value="75" class="range-input" />
+          </div>
+          <div class="setting-row">
+            <label for="mosque-auto-play" class="setting-label" data-i18n="quranAutoPlayLabel">تشغيل التلاوة تلقائياً عند الاقتراب من المسجد</label>
+            <input id="mosque-auto-play" type="checkbox" class="toggle-switch" checked />
+          </div>
+        </div>
+
+        <div class="mosque-dhikr-card">
+          <div class="mosque-card-head">
+            <strong data-i18n="dhikrGatheringHeading">مجلس الذكر والتسبيح الجماعي</strong>
+            <span class="shop-balance tabular-nums">
+              <span data-i18n="dhikrTotalLabel">مجموع الذكر في المجلس:</span>
+              <strong id="mosque-dhikr-total">0</strong>
+            </span>
+          </div>
+          <p class="modal-subtitle" data-i18n="dhikrSub">اضغط على الذكر ليظهر في المجلس ويشاركك الحاضرون الأجر والسكينة (+طاقة).</p>
+          <div id="mosque-dhikr-grid" class="dhikr-grid"></div>
+          <div class="mosque-card-foot">
+            <span class="muted-label tabular-nums"><span data-i18n="yourTasbihLabel">تسبيحك الشخصي:</span> <strong id="mosque-tasbih-personal">0</strong></span>
+            <span id="mosque-attendees-row" class="muted-label"></span>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" data-close-modal="mosque-modal" data-i18n="doneAction">تم</button>
+      </div>
+    </section>
+
+    <!-- City Map & Quick Travel Modal -->
+    <section id="map-modal" class="modal-panel surface-panel hidden" role="dialog" aria-modal="true" aria-labelledby="map-heading">
+      <div class="panel-head">
+        <h2 id="map-heading" class="panel-title-lg" data-i18n="cityMapTitle">خريطة مدينة السماء</h2>
+        <button type="button" class="icon-btn-sm" data-close-modal="map-modal" aria-label="Close">
+          <svg class="icon-md" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+      <div class="map-layout">
+        <canvas id="fullmap-canvas" width="380" height="380"></canvas>
+        <div id="map-landmarks" class="map-landmarks"></div>
+      </div>
+    </section>
+
+    <!-- Character Customization Modal -->
+    <section
+      id="customize-modal"
+      class="modal-panel surface-panel hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="customize-heading"
+    >
+      <div class="panel-head">
+        <h2 id="customize-heading" class="panel-title-lg" data-i18n="customizeTitle">تخصيص الشخصية</h2>
+        <button type="button" class="icon-btn-sm" data-close-modal="customize-modal" aria-label="Close">
+          <svg class="icon-md" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="customize-grid">
+        <div class="preview-stage">
+          <canvas id="avatar-preview-canvas" width="280" height="320" aria-label="Character preview"></canvas>
+          <span class="preview-hint" data-i18n="dragToRotate">اسحب لتدوير المعاينة</span>
+        </div>
+
+        <div class="customize-fields">
+          <div class="field-group">
+            <label for="custom-name-input" class="field-label" data-i18n="displayName">الاسم الظاهر</label>
+            <input
+              id="custom-name-input"
+              type="text"
+              class="text-input"
+              maxlength="20"
+              autocomplete="nickname"
+              spellcheck="false"
+            />
+          </div>
+
+          <div class="field-group">
+            <span class="field-label" data-i18n="presetsLabel">مظاهر جاهزة</span>
+            <div id="preset-buttons" class="preset-grid"></div>
+          </div>
+
+          <div class="field-group">
+            <span class="field-label" data-i18n="characterColor">لون الشخصية</span>
+            <div id="custom-skin-swatches" class="swatch-row" role="radiogroup"></div>
+          </div>
+
+          <div class="field-group">
+            <span class="field-label" data-i18n="clothingColor">لون الملابس</span>
+            <div id="custom-cloth-swatches" class="swatch-row" role="radiogroup"></div>
+          </div>
+
+          <div class="field-group">
+            <span class="field-label" data-i18n="hairColor">لون الشعر</span>
+            <div id="custom-hair-swatches" class="swatch-row" role="radiogroup"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" id="customize-save-btn" class="btn btn-primary" data-i18n="doneAction">تم</button>
+      </div>
+    </section>
+
+    <!-- Settings Modal -->
+    <section
+      id="settings-modal"
+      class="modal-panel surface-panel hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="settings-heading"
+    >
+      <div class="panel-head">
+        <h2 id="settings-heading" class="panel-title-lg" data-i18n="settingsTitle">الإعدادات</h2>
+        <button type="button" class="icon-btn-sm" data-close-modal="settings-modal" aria-label="Close">
+          <svg class="icon-md" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="settings-body">
+        <div class="setting-row">
+          <span class="setting-label" data-i18n="languageLabel">اللغة</span>
+          <div class="segmented-group">
+            <button type="button" class="seg-btn" data-lang-choice="ar">العربية</button>
+            <button type="button" class="seg-btn" data-lang-choice="en">English</button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <span class="setting-label" data-i18n="graphicsQuality">جودة الرسوميات</span>
+          <div class="segmented-group">
+            <button type="button" class="seg-btn" data-quality="low" data-i18n="qualityLow">منخفضة</button>
+            <button type="button" class="seg-btn" data-quality="medium" data-i18n="qualityMedium">متوسطة</button>
+            <button type="button" class="seg-btn" data-quality="high" data-i18n="qualityHigh">عالية</button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <label for="setting-shadows" class="setting-label" data-i18n="shadowsToggle">الظلال</label>
+          <input id="setting-shadows" type="checkbox" class="toggle-switch" checked />
+        </div>
+
+        <div class="setting-row">
+          <label for="setting-sound" class="setting-label" data-i18n="soundToggle">الصوت</label>
+          <input id="setting-sound" type="checkbox" class="toggle-switch" checked />
+        </div>
+
+        <div class="setting-row">
+          <label for="setting-footsteps" class="setting-label" data-i18n="footstepsToggle">أصوات الخطوات</label>
+          <input id="setting-footsteps" type="checkbox" class="toggle-switch" checked />
+        </div>
+
+        <div class="setting-row setting-row-range">
+          <div class="range-head">
+            <label for="setting-volume" class="setting-label" data-i18n="ambienceVolume">مستوى الأجواء والموسيقى</label>
+            <span id="setting-volume-val" class="range-val tabular-nums">60%</span>
+          </div>
+          <input id="setting-volume" type="range" min="0" max="100" step="5" value="60" class="range-input" />
+        </div>
+
+        <div class="setting-row setting-row-range">
+          <div class="range-head">
+            <label for="setting-mouse-sens" class="setting-label" data-i18n="mouseSensitivity">حساسية الفأرة</label>
+            <span id="setting-mouse-sens-val" class="range-val tabular-nums">1.0×</span>
+          </div>
+          <input id="setting-mouse-sens" type="range" min="40" max="200" step="10" value="100" class="range-input" />
+        </div>
+
+        <div class="setting-row setting-row-range">
+          <div class="range-head">
+            <label for="setting-cam-sens" class="setting-label" data-i18n="cameraSensitivity">استجابة الكاميرا</label>
+            <span id="setting-cam-sens-val" class="range-val tabular-nums">1.0×</span>
+          </div>
+          <input id="setting-cam-sens" type="range" min="50" max="180" step="10" value="100" class="range-input" />
+        </div>
+
+        <div class="controls-guide">
+          <h3 class="guide-heading" data-i18n="controlsHeading">أزرار التحكم</h3>
+          <dl class="guide-list">
+            <div class="guide-item">
+              <dt>WASD / ↑↓←→</dt>
+              <dd data-i18n="ctrlMove">الحركة</dd>
+            </div>
+            <div class="guide-item">
+              <dt>Shift</dt>
+              <dd data-i18n="ctrlSprint">الركض</dd>
+            </div>
+            <div class="guide-item">
+              <dt>Space</dt>
+              <dd data-i18n="ctrlJump">القفز</dd>
+            </div>
+            <div class="guide-item">
+              <dt>E</dt>
+              <dd data-i18n="ctrlInteract">دخول بيت / نوم / طلب / عمل</dd>
+            </div>
+            <div class="guide-item">
+              <dt>M</dt>
+              <dd data-i18n="ctrlMap">فتح خريطة المدينة</dd>
+            </div>
+            <div class="guide-item">
+              <dt>B / R</dt>
+              <dd data-i18n="ctrlBuild">وضع البناء / التدوير</dd>
+            </div>
+            <div class="guide-item">
+              <dt data-i18n="ctrlDragKey">سحب الفأرة</dt>
+              <dd data-i18n="ctrlCamera">تدوير الكاميرا</dd>
+            </div>
+            <div class="guide-item">
+              <dt>H</dt>
+              <dd data-i18n="ctrlHideHud">إخفاء أو إظهار الشريط</dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+
+      <div class="modal-footer modal-footer-split">
+        <button type="button" id="reset-prefs-btn" class="btn btn-ghost is-danger-text" data-i18n="resetPrefs">
+          إعادة ضبط التفضيلات
+        </button>
+        <button type="button" id="settings-close-btn" class="btn btn-primary" data-i18n="doneAction">تم</button>
+      </div>
+    </section>
+
+    <!-- Private Access Dialog -->
+    <section
+      id="royal-auth-modal"
+      class="modal-panel surface-panel hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="royal-auth-heading"
+    >
+      <div class="panel-head">
+        <h2 id="royal-auth-heading" class="panel-title-lg" data-i18n="royalAuthTitle">تحقق الدخول الخاص</h2>
+        <button type="button" class="icon-btn-sm" data-close-modal="royal-auth-modal" aria-label="Close">
+          <svg class="icon-md" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+      <p class="modal-subtitle" data-i18n="royalAuthSub">أدخل رمز الوصول الخاص للمتابعة.</p>
+      <form id="royal-auth-form" class="welcome-form" novalidate>
+        <input
+          id="royal-auth-input"
+          type="password"
+          class="text-input"
+          maxlength="40"
+          autocomplete="off"
+          data-i18n-placeholder="royalAuthPlaceholder"
+          placeholder="كلمة المرور..."
+        />
+        <span id="royal-auth-error" class="field-error hidden"></span>
+        <div class="modal-footer modal-footer-split">
+          <button type="button" class="btn btn-ghost btn-sm" data-close-modal="royal-auth-modal" data-i18n="cancelJob">إلغاء</button>
+          <button type="submit" id="royal-auth-submit" class="btn btn-primary" data-i18n="royalAuthSubmit">دخول</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Royal Sky Palace Elevator & Guest Controls Modal -->
+    <section
+      id="royal-panel-modal"
+      class="modal-panel surface-panel hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="royal-panel-heading"
+    >
+      <div class="panel-head">
+        <h2 id="royal-panel-heading" class="panel-title-lg" data-i18n="royalPanelTitle">مصعد القصر الملكي السماوي</h2>
+        <button type="button" class="icon-btn-sm" data-close-modal="royal-panel-modal" aria-label="Close">
+          <svg class="icon-md" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-scroll-body">
+        <div class="palace-floors-grid">
+          <button type="button" class="btn btn-secondary palace-floor-btn" data-palace-floor="0" data-i18n="palaceFloor0">
+            الطابق ١ · البهو الملكي
+          </button>
+          <button type="button" class="btn btn-secondary palace-floor-btn" data-palace-floor="1" data-i18n="palaceFloor1">
+            الطابق ٢ · قاعة الضيافة والمجالس
+          </button>
+          <button type="button" class="btn btn-secondary palace-floor-btn" data-palace-floor="2" data-i18n="palaceFloor2">
+            الطابق ٣ · الملاعب والمسبح السماوي
+          </button>
+          <button type="button" class="btn btn-secondary palace-floor-btn" data-palace-floor="3" data-i18n="palaceFloor3">
+            الطابق ٤ · الجناح الملكي الأعلى
+          </button>
+        </div>
+
+        <button type="button" id="palace-exit-btn" class="btn btn-ghost btn-block" data-i18n="palaceExitPlaza">
+          الخروج إلى الساحة المركزية
+        </button>
+
+        <div id="royal-guests-section" class="royal-card hidden">
+          <div class="panel-head">
+            <strong data-i18n="royalGuestsHeading">إدارة ضيوف القصر الملكي</strong>
+            <button type="button" id="royal-style-toggle-btn" class="btn btn-secondary btn-sm" data-i18n="royalToggleLookBtn">
+              تبديل المظهر الملكي
+            </button>
+          </div>
+          <div id="royal-guests-list" class="transfer-list"></div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" data-close-modal="royal-panel-modal" data-i18n="doneAction">تم</button>
+      </div>
+    </section>
+
+    <script type="module" src="./js/main.js"></script>
+  </body>
+</html>
